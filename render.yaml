@@ -1,0 +1,12 @@
+# Configuração para deploy no Render (https://render.com) — Blueprint
+services:
+  - type: web
+    name: gdt-insights
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false

@@ -1,6 +1,24 @@
-import { GoogleGenAI } from "@google/genai";
+import { auth } from "../firebase";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+// As chamadas ao Gemini passam pelo servidor (server.ts), que guarda a chave da API.
+// Assim a GEMINI_API_KEY nunca é enviada ao navegador.
+const ai = {
+  models: {
+    async generateContent(params: { model: string; contents: unknown; config?: unknown }): Promise<{ text: string | undefined }> {
+      const user = auth.currentUser;
+      if (!user) throw new Error("Faça login para usar os recursos de IA.");
+      const idToken = await user.getIdToken();
+      const res = await fetch("/api/gemini/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify(params),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || `Erro ${res.status} ao chamar a IA.`);
+      return { text: data.text };
+    },
+  },
+};
 
 export type SummaryMode = "communication" | "account_actions" | "group_update" | "client_response" | "meeting_summary" | "sales_analyzer" | "ad_copy_generator" | "tasks";
 
